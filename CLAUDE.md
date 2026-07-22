@@ -2,6 +2,10 @@
 
 Este archivo brinda orientación a Claude Code (claude.ai/code) al trabajar con código en este repositorio.
 
+## Idioma
+
+Código (nombres de variables/funciones, comentarios, mensajes de commit) siempre en inglés. Respuestas conversacionales en el chat/terminal siempre en español.
+
 ## Qué es esto
 
 "Turbo CENS Ultra Pro" — una extensión de Chrome Manifest V3 (`manifest.json`) que automatiza la carga repetitiva de datos en un sistema web específico de gestión escolar (registros académicos CENS/Plan FINES — formulario en español con campos como "Establecimiento", "Textual", "Correspondencia", años lectivos). No hay paso de build, ni gestor de paquetes, ni suite de tests — son tres archivos planos que Chrome carga directamente.
