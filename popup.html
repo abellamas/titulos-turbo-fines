@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --bg: #0f111a;
+      --card-bg: #1a1d2b;
+      --primary: #00f2ff; 
+      --secondary: #7000ff; 
+      --accent: #00ff88; 
+      --text: #f8fafc;
+      --border: #334155;
+    }
+
+    body { 
+      width: 320px; 
+      background: var(--bg); 
+      color: var(--text); 
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+      padding: 0; 
+      margin: 0;
+      border-radius: 24px; 
+      overflow: hidden;
+    }
+
+    .container { 
+      padding: 24px;
+      background: linear-gradient(145deg, #161925 0%, #0f111a 100%);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h2 { 
+      font-size: 18px; 
+      text-transform: uppercase; 
+      letter-spacing: 1.5px; 
+      margin: 0;
+      background: linear-gradient(90deg, var(--primary), #fff, var(--primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 900;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .version-tag {
+      display: inline-block;
+      font-size: 10px;
+      background: rgba(112, 0, 255, 0.15);
+      color: #a78bfa;
+      padding: 2px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(112, 0, 255, 0.3);
+      margin-top: 6px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    /* Botones del menú sin la flecha ::after */
+    .menu-btn { 
+      width: 100%; 
+      background: var(--card-bg); 
+      color: var(--text); 
+      border: 1px solid var(--border); 
+      padding: 18px; 
+      margin-bottom: 12px; 
+      cursor: pointer; 
+      border-radius: 18px; 
+      font-weight: 600; 
+      text-align: left; 
+      display: flex;
+      align-items: center;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+
+    .menu-btn:hover { 
+      border-color: var(--primary);
+      background: #23283d;
+      transform: translateX(4px); /* Un pequeño desplazamiento lateral en lugar de la flecha */
+      box-shadow: -4px 0 15px -3px rgba(0, 242, 255, 0.2);
+    }
+
+    .section { 
+      display: none; 
+      background: var(--card-bg); 
+      padding: 20px; 
+      border-radius: 20px; 
+      border: 1px solid var(--border);
+      animation: slideFade 0.3s ease-out;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    label { font-size: 11px; color: #94a3b8; display: block; margin-bottom: 8px; font-weight: 600; padding-left: 4px; }
+
+    select { 
+      width: 100%; 
+      background: #0f172a; 
+      color: #fff; 
+      border: 1px solid var(--border); 
+      padding: 12px; 
+      margin-bottom: 16px; 
+      border-radius: 12px; 
+      appearance: none;
+      outline: none;
+    }
+
+    .btn-exec { 
+      width: 100%; 
+      border: none; 
+      padding: 14px; 
+      cursor: pointer; 
+      font-weight: 800; 
+      border-radius: 14px; 
+      text-transform: uppercase; 
+      transition: 0.2s;
+      letter-spacing: 1px;
+    }
+
+    .btn-corres { background: linear-gradient(135deg, #00ff88, #00f2ff); color: #0f172a; }
+    .btn-anio { background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; }
+    .btn-estab { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
+
+    .btn-exec:active { transform: scale(0.96); }
+
+    .btn-back { 
+      width: 100%; 
+      background: transparent; 
+      color: #64748b; 
+      border: none; 
+      font-size: 10px; 
+      cursor: pointer; 
+      margin-top: 16px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      height: 8px;
+      width: 8px;
+      border-radius: 50%;
+      margin-right: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>TURBO CENS</h2>
+      <div class="version-tag">V2.0</div>
+    </div>
+
+    <div id="main-menu">
+      <button class="menu-btn" id="go-corres"><div class="status-dot" style="background: var(--accent); box-shadow: 0 0 10px var(--accent);"></div> Correspondencia</button>
+      <button class="menu-btn" id="go-anio"><div class="status-dot" style="background: #7c3aed; box-shadow: 0 0 10px #7c3aed;"></div> Aplicar Año</button>
+      <button class="menu-btn" id="go-estab"><div class="status-dot" style="background: #f59e0b; box-shadow: 0 0 10px #f59e0b;"></div> Establecimiento</button>
+    </div>
+
+    <div id="sec-corres" class="section">
+      <label>DESTINO</label>
+      <select id="selCicloCorres"><option value="20">1° Año (20 materias)</option><option value="42">1° y 2° Año (42 materias)</option></select>
+      <label>CICLO LECTIVO</label><select id="selAnioCorres"></select>
+      <label>MES</label><select id="selMesCorres"></select>
+      <button id="btnCorres" class="btn-exec btn-corres">APLICAR</button>
+      <button class="btn-back back-to-main">← VOLVER AL INICIO</button>
+    </div>
+
+    <div id="sec-anio" class="section">
+      <label>FILTRO DE CURSADA</label>
+      <select id="selCicloAnio">
+        <option value="group-item-1-año-primero-1-ciclo-unico">1° Año</option>
+        <option value="group-item-2-año-segundo-2-ciclo-unico">2° Año</option>
+        <option value="group-item-3-año-tercero-3-ciclo-unico">3° Año</option>
+      </select>
+      <label>AÑO A APLICAR</label><select id="selAnioSolo"></select>
+      <button id="btnSoloAnio" class="btn-exec btn-anio">APLICAR</button>
+      <button class="btn-back back-to-main">← VOLVER AL INICIO</button>
+    </div>
+
+    <div id="sec-estab" class="section">
+      <label>FILTRO DE CURSADA</label>
+      <select id="selCicloEstab">
+        <option value="all">Todos los años</option>
+        <option value="group-item-1-año-primero-1-ciclo-unico">1° Año</option>
+        <option value="group-item-2-año-segundo-2-ciclo-unico">2° Año</option>
+        <option value="group-item-3-año-tercero-3-ciclo-unico">3° Año</option>
+      </select>
+      <label>TIPO DE NORMA</label>
+      <select id="selTipoEstab">
+        <option value="ESTE">Este Establecimiento</option>
+        <option value="OTRO">Otro Establecimiento</option>
+        <option value="DISP">DISP. N°21/22</option>
+      </select>
+      <button id="btnEstab" class="btn-exec btn-estab">APLICAR</button>
+      <button class="btn-back back-to-main">← VOLVER AL INICIO</button>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
