@@ -1,0 +1,3 @@
+# Claude Code: personal/machine-local, not shared across machines
+.claude/settings.local.json
+.claude/*.lock
