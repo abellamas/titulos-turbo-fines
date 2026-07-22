@@ -8,5 +8,11 @@
   },
   "action": {
     "default_popup": "popup.html"
+  },
+  "commands": {
+    "reload-extension": {
+      "suggested_key": { "default": "Ctrl+Shift+U" },
+      "description": "Recargar Turbo CENS Ultra Pro"
+    }
   }
 }

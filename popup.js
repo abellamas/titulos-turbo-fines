@@ -21,9 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('go-corres').addEventListener('click', () => showSection('sec-corres'));
     document.getElementById('go-anio').addEventListener('click', () => showSection('sec-anio'));
     document.getElementById('go-estab').addEventListener('click', () => showSection('sec-estab'));
+    document.getElementById('go-duplicar').addEventListener('click', () => showSection('sec-duplicar'));
     document.querySelectorAll('.back-to-main').forEach(b => b.addEventListener('click', showMain));
 
     document.getElementById('btnCorres').onclick = () => chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "CORRESPONDENCIA", limite: document.getElementById('selCicloCorres').value, anio: document.getElementById('selAnioCorres').value, mes: document.getElementById('selMesCorres').value }});
     document.getElementById('btnSoloAnio').onclick = () => chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "SOLO_ANIO", clase: document.getElementById('selCicloAnio').value, anio: document.getElementById('selAnioSolo').value }});
     document.getElementById('btnEstab').onclick = () => chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "SOLO_ESTAB", clase: document.getElementById('selCicloEstab').value, tipo: document.getElementById('selTipoEstab').value }});
+    document.getElementById('btnDuplicar').onclick = () => chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "DUPLICAR", clase: document.getElementById('selCicloDuplicar').value }});
 });

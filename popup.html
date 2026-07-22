@@ -162,6 +162,7 @@
       <button class="menu-btn" id="go-corres"><div class="status-dot" style="background: var(--accent); box-shadow: 0 0 10px var(--accent);"></div> Correspondencia</button>
       <button class="menu-btn" id="go-anio"><div class="status-dot" style="background: #7c3aed; box-shadow: 0 0 10px #7c3aed;"></div> Aplicar Año</button>
       <button class="menu-btn" id="go-estab"><div class="status-dot" style="background: #f59e0b; box-shadow: 0 0 10px #f59e0b;"></div> Establecimiento</button>
+      <button class="menu-btn" id="go-duplicar"><div class="status-dot" style="background: #ec4899; box-shadow: 0 0 10px #ec4899;"></div> Duplicar Materias</button>
     </div>
 
     <div id="sec-corres" class="section">
@@ -200,6 +201,17 @@
         <option value="DISP">DISP. N°21/22</option>
       </select>
       <button id="btnEstab" class="btn-exec btn-estab">APLICAR</button>
+      <button class="btn-back back-to-main">← VOLVER AL INICIO</button>
+    </div>
+
+    <div id="sec-duplicar" class="section">
+      <label>AÑO A DUPLICAR (1ª mitad → 2ª mitad)</label>
+      <select id="selCicloDuplicar">
+        <option value="group-item-1-año-primero-1-ciclo-unico">1° Año</option>
+        <option value="group-item-2-año-segundo-2-ciclo-unico">2° Año</option>
+        <option value="group-item-3-año-tercero-3-ciclo-unico">3° Año</option>
+      </select>
+      <button id="btnDuplicar" class="btn-exec btn-estab" style="background: linear-gradient(135deg, #ec4899, #7000ff);">APLICAR</button>
       <button class="btn-back back-to-main">← VOLVER AL INICIO</button>
     </div>
   </div>
