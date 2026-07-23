@@ -150,13 +150,38 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .btn-back-icon {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--celeste-deep);
+      background: var(--white);
+      color: var(--celeste-deep);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-back-icon:hover { background: var(--celeste-deep); color: var(--white); }
+    .btn-back-icon:focus-visible { outline: 2px solid var(--sol-dark); outline-offset: 2px; }
+
     .section-title {
       font-family: var(--font-display);
       font-size: 13.5px;
       color: var(--celeste-deep);
-      margin: 0 0 14px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed var(--line);
+      margin: 0;
     }
 
     label {
@@ -236,21 +261,6 @@
     @media (prefers-reduced-motion: reduce) {
       .btn-exec.stamped .stamp-mark { animation: none; opacity: 0; }
     }
-
-    .btn-back {
-      width: 100%;
-      background: none;
-      border: none;
-      color: var(--ink-soft);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.5px;
-      cursor: pointer;
-      margin-top: 12px;
-      padding: 4px;
-      text-align: center;
-    }
-    .btn-back:hover { color: var(--celeste-deep); text-decoration: underline; }
 
     /* ---------- Validez nacional: resultado + copiar + tabla ---------- */
     .validez-resultado {
@@ -390,17 +400,22 @@
     </div>
 
     <div id="sec-corres" class="section">
-      <h2 class="section-title">Correspondencia</h2>
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Correspondencia</h2>
+      </div>
       <label>Destino</label>
       <select id="selCicloCorres"><option value="20">1° Año (20 materias)</option><option value="42">1° y 2° Año (42 materias)</option></select>
       <label>Ciclo lectivo</label><select id="selAnioCorres"></select>
       <label>Mes</label><select id="selMesCorres"></select>
       <button id="btnCorres" class="btn-exec">Aplicar<span class="stamp-mark">✓ Aplicado</span></button>
-      <button class="btn-back back-to-main">← Volver al índice</button>
     </div>
 
     <div id="sec-anio" class="section">
-      <h2 class="section-title">Aplicar año</h2>
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Aplicar año</h2>
+      </div>
       <label>Filtro de cursada</label>
       <select id="selCicloAnio">
         <option value="group-item-1-año-primero-1-ciclo-unico">1° Año</option>
@@ -409,11 +424,13 @@
       </select>
       <label>Año a aplicar</label><select id="selAnioSolo"></select>
       <button id="btnSoloAnio" class="btn-exec">Aplicar<span class="stamp-mark">✓ Aplicado</span></button>
-      <button class="btn-back back-to-main">← Volver al índice</button>
     </div>
 
     <div id="sec-estab" class="section">
-      <h2 class="section-title">Establecimiento</h2>
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Establecimiento</h2>
+      </div>
       <label>Filtro de cursada</label>
       <select id="selCicloEstab">
         <option value="all">Todos los años</option>
@@ -428,11 +445,13 @@
         <option value="DISP">DISP. N°21/22</option>
       </select>
       <button id="btnEstab" class="btn-exec">Aplicar<span class="stamp-mark">✓ Aplicado</span></button>
-      <button class="btn-back back-to-main">← Volver al índice</button>
     </div>
 
     <div id="sec-duplicar" class="section">
-      <h2 class="section-title">Duplicar materias</h2>
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Duplicar materias</h2>
+      </div>
       <label>Año a duplicar (1ª mitad → 2ª mitad)</label>
       <select id="selCicloDuplicar">
         <option value="group-item-1-año-primero-1-ciclo-unico">1° Año</option>
@@ -440,11 +459,13 @@
         <option value="group-item-3-año-tercero-3-ciclo-unico">3° Año</option>
       </select>
       <button id="btnDuplicar" class="btn-exec">Aplicar<span class="stamp-mark">✓ Aplicado</span></button>
-      <button class="btn-back back-to-main">← Volver al índice</button>
     </div>
 
     <div id="sec-validez" class="section">
-      <h2 class="section-title">Validez nacional</h2>
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Validez nacional</h2>
+      </div>
       <p style="font-size: 12.5px; color: var(--ink-soft); margin: 0 0 14px; line-height: 1.5;">
         Analiza las materias cargadas de 1°, 2° y 3° año (cursada vs. correspondencia,
         continuidad entre años) y te <strong>sugiere</strong> la normativa de Validez Nacional
@@ -470,8 +491,6 @@
         </table>
         <p class="nota-asterisco">(*) A partir de 2023 es nuevo diseño curricular.</p>
       </div>
-
-      <button class="btn-back back-to-main">← Volver al índice</button>
     </div>
 
     <div class="credit">Diseñada por Abel Lamas · abellamasm@gmail.com</div>
