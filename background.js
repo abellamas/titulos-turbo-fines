@@ -6,37 +6,66 @@ chrome.commands.onCommand.addListener((command) => {
   if (command === "reload-extension") chrome.runtime.reload();
 });
 
+// Como el panel queda fijo abierto, es fácil clickear un botón sin estar
+// parado en la pestaña del sitio (login, otra pestaña, etc.) — la extensión
+// solo tiene host_permissions ahí, así que hay que chequear antes de intentar
+// inyectar nada, o Chrome tira un error crudo en la consola del service worker.
+const SITIO_PERMITIDO = "https://misaplicaciones5.abc.gob.ar/";
+const esTabValida = (tab) => !!tab?.url && tab.url.startsWith(SITIO_PERMITIDO);
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.accion !== "GATILLAR") return;
+  const modo = request.data.modo;
 
-  // VALIDEZ_NACIONAL necesita devolver un resultado al panel (recomendación +
-  // botón copiar), así que usa su propio camino async con sendResponse. El
-  // resto de los modos son fire-and-forget, igual que siempre — no los toca.
-  if (request.data.modo === "VALIDEZ_NACIONAL") {
-    Promise.all([
-      fetch(chrome.runtime.getURL('validez_nacional.json')).then(r => r.json()),
-      chrome.tabs.query({ active: true, currentWindow: true })
-    ]).then(([validezNacionalDict, tabs]) =>
-      chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, validezNacionalDict] })
-    ).then((injectionResults) => {
-      sendResponse(injectionResults[0]?.result ?? null);
-    }).catch((err) => {
-      sendResponse({ ok: false, motivo: 'Error interno: ' + err.message });
-    });
+  // VALIDEZ_NACIONAL y DETECTAR_PRIMERA_MATERIA necesitan devolver un resultado
+  // al panel, así que usan su propio camino async con sendResponse. El resto de
+  // los modos son fire-and-forget, igual que siempre — no los toca.
+  const necesitaRespuesta = modo === "VALIDEZ_NACIONAL" || modo === "DETECTAR_PRIMERA_MATERIA";
+
+  // El JSON vive fuera del código y se lee acá (service worker, con acceso a
+  // chrome.runtime) porque motorTurbo corre inyectado en el MAIN world de la
+  // página, donde no hay acceso a los archivos de la extensión.
+  const jsonPromise =
+    modo === "VALIDEZ_NACIONAL" ? fetch(chrome.runtime.getURL('validez_nacional.json')).then(r => r.json()) :
+    modo === "CORRESPONDENCIA" ? fetch(chrome.runtime.getURL('correspondencia.json')).then(r => r.json()) :
+    Promise.resolve(null);
+
+  if (necesitaRespuesta) {
+    Promise.all([jsonPromise, chrome.tabs.query({ active: true, currentWindow: true })])
+      .then(([dict, tabs]) => {
+        if (!esTabValida(tabs[0])) {
+          return { ok: false, motivo: 'Abrí la pestaña del Sistema de Títulos antes de usar esto — el panel no puede leer otra página.' };
+        }
+        return chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, dict] })
+          .then((injectionResults) => injectionResults[0]?.result ?? null);
+      }).then(sendResponse).catch((err) => {
+        sendResponse({ ok: false, motivo: 'Error interno: ' + err.message });
+      });
     return true; // mantiene el canal abierto para la respuesta async
   }
 
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, null] });
+  jsonPromise.then((dict) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (!esTabValida(tabs[0])) {
+        console.warn('Titulos Turbo Fines: abrí la pestaña del Sistema de Títulos antes de usar esto.');
+        return;
+      }
+      chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, dict] })
+        .catch((err) => console.error('Titulos Turbo Fines:', err.message));
+    });
   });
 });
 
-function motorTurbo(config, validezNacionalDict) {
+function motorTurbo(config, dict) {
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const fastFill = (idEl, val) => {
         const el = document.getElementById(idEl);
         if (el) { el.value = val; el.dispatchEvent(new Event('change', { bubbles: true })); }
     };
+    // Año calendario real detrás del value numérico de cada <select> de Año.
+    const valueToYear = { "1740": 2026, "1646": 2025, "1609": 2024, "1532": 2023, "1452": 2022, "1396": 2021, "1374": 2020 };
+    // Mes calendario real (1-12) detrás del value numérico de cada <select> de Mes.
+    const valueToMonth = { "119": 12, "358": 1, "359": 2, "360": 3, "361": 4, "362": 5, "363": 6, "364": 7, "365": 8, "366": 9, "367": 10, "368": 11 };
     // El campo de nota numérica (nuevoDecimal) es un caso especial: el sitio arma el
     // payload de guardarNotas() desde un modelo interno que solo se actualiza llamando
     // a validateInput(el) — asignar .value y disparar 'change' no alcanza, el valor
@@ -119,6 +148,12 @@ function motorTurbo(config, validezNacionalDict) {
 
     if (config.modo === "CORRESPONDENCIA") {
         (async () => {
+            // La normativa de correspondencia depende de la época (docs/correspondencia.md
+            // → correspondencia.json): antes de 2022 no era "DISP. N°21/22". Se busca por
+            // el año real de la fecha de correspondencia elegida, no un texto fijo.
+            const anioReal = valueToYear[config.anio];
+            const textoNormativa = (dict && dict[anioReal]) || "DISP. N°21/22";
+
             const checkboxes = document.querySelectorAll('input[id^="checkTextual"]');
             const TOTAL = Math.min(checkboxes.length, parseInt(config.limite));
             for (let i = 0; i < TOTAL; i++) {
@@ -131,12 +166,12 @@ function motorTurbo(config, validezNacionalDict) {
                 if (cNota) {
                     cNota.dispatchEvent(new Event('focus'));
                     if (window.nuevoTextualNota) window.nuevoTextualNota(cNota);
-                    await wait(350); 
+                    await wait(350);
                     const rAprob = document.getElementById('textualNota1');
                     if (rAprob) { rAprob.click(); if (window.nuevaNota) window.nuevaNota(); }
                 }
-                await wait(250); 
-                await cargarEstablecimiento(id, "DISP");
+                await wait(250);
+                await cargarEstablecimiento(id, "DISP", textoNormativa);
                 await wait(350);
             }
             if (window.guardarNotas) window.guardarNotas();
@@ -192,12 +227,8 @@ function motorTurbo(config, validezNacionalDict) {
     }
 
     if (config.modo === "VALIDEZ_NACIONAL") {
-        // Año calendario real detrás del value numérico de cada <select> de Año.
-        const valueToYear = { "1740": 2026, "1646": 2025, "1609": 2024, "1532": 2023, "1452": 2022, "1396": 2021, "1374": 2020 };
-        // Mes calendario real (1-12) detrás del value numérico de cada <select> de Mes.
-        const valueToMonth = { "119": 12, "358": 1, "359": 2, "360": 3, "361": 4, "362": 5, "363": 6, "364": 7, "365": 8, "366": 9, "367": 10, "368": 11 };
-        // validezNacionalDict llega como parámetro, leído por el service worker
-        // desde validez_nacional.json (ver chrome.runtime.onMessage más arriba).
+        // dict llega como parámetro, leído por el service worker desde
+        // validez_nacional.json (ver chrome.runtime.onMessage más arriba).
 
         function analizarGrupo(clase) {
             const materias = [...document.querySelectorAll(`tr.${clase}`)].map(tr => {
@@ -263,12 +294,49 @@ function motorTurbo(config, validezNacionalDict) {
             }
         }
 
-        const texto = validezNacionalDict[validezYear];
+        const texto = dict[validezYear];
         if (!texto) {
             return { ok: false, motivo: `El año calculado (${validezYear}) está fuera del rango documentado (2010-2026).` };
         }
 
         return { ok: true, validezYear, texto };
+    }
+
+    if (config.modo === "DETECTAR_PRIMERA_MATERIA") {
+        function materiasReales(clase) {
+            return [...document.querySelectorAll(`tr.${clase}`)].map(tr => {
+                const id = tr.querySelector('input[id^="checkTextual"]')?.id.replace('checkTextual', '');
+                if (!id) return null;
+                if (document.getElementById('inputCondicion' + id)?.value === "1603") return null; // correspondencia no cuenta
+                const dec = document.getElementById('nuevoDecimal' + id)?.value.trim();
+                const txt = document.getElementById('nuevoTextual' + id)?.value.trim();
+                if (!dec && !txt) return null;
+                return {
+                    year: valueToYear[document.getElementById('inputAno' + id)?.value],
+                    month: valueToMonth[document.getElementById('inputMes' + id)?.value]
+                };
+            }).filter(f => f && f.year && f.month);
+        }
+
+        // Si 1° año ya tiene materias con nota real (no correspondencia) cargadas,
+        // significa que el alumno NO entró por dictamen de correspondencia — cursó
+        // 1° año normal. En ese caso no hay nada que calcular acá.
+        if (materiasReales('group-item-1-año-primero-1-ciclo-unico').length > 0) {
+            return { ok: false, motivo: '1° año ya tiene materias cursadas con nota real cargadas (no correspondencia). Eso significa que no ingresó por dictamen de correspondencia, así que este cálculo no corresponde.' };
+        }
+
+        // La primera materia real aprobada en 2° o 3° año (después del bloque de
+        // correspondencia en 1°) es la fecha que dispara el cálculo.
+        const fechas = [
+            ...materiasReales('group-item-2-año-segundo-2-ciclo-unico'),
+            ...materiasReales('group-item-3-año-tercero-3-ciclo-unico')
+        ];
+
+        if (!fechas.length) {
+            return { ok: false, motivo: 'No se encontraron materias aprobadas (no correspondencia) cargadas todavía en 2° o 3° año.' };
+        }
+        fechas.sort((a, b) => (a.year * 100 + a.month) - (b.year * 100 + b.month));
+        return { ok: true, year: fechas[0].year, month: fechas[0].month };
     }
 
     if (config.modo === "SOLO_ESTAB") {

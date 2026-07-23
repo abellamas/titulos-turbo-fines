@@ -262,6 +262,30 @@
       .btn-exec.stamped .stamp-mark { animation: none; opacity: 0; }
     }
 
+    /* ---------- Correspondencia: cálculo de fecha ---------- */
+    .calc-box {
+      background: var(--celeste-pale);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .calc-box .etiqueta {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--celeste-deep);
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+    .fila-detect {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .fila-detect select { margin-bottom: 0; flex: 1; min-width: 0; }
+    .fila-detect .btn-copy { flex: none; }
+
     /* ---------- Validez nacional: resultado + copiar + tabla ---------- */
     .validez-resultado {
       margin-top: 16px;
@@ -387,7 +411,7 @@
       <div class="seal"><img src="icon.png" alt=""></div>
       <div class="header-text">
         <h1>Títulos Turbo Fines</h1>
-        <div class="subtitle">Tomate un mate <span class="version-chip">v3.1</span></div>
+        <div class="subtitle">Tomate un mate <span class="version-chip">v3.2</span></div>
       </div>
     </div>
 
@@ -404,6 +428,22 @@
         <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
         <h2 class="section-title">Correspondencia</h2>
       </div>
+
+      <div class="calc-box">
+        <div class="etiqueta">Primera materia aprobada (cursada real, no correspondencia)</div>
+        <div class="fila-detect">
+          <select id="selAnioPrimera"></select>
+          <select id="selMesPrimera"></select>
+          <button id="btnDetectarPrimera" class="btn-copy" title="Detectar leyendo la página">Detectar</button>
+        </div>
+        <button id="btnCalcularCorres" class="btn-lista">Calcular correspondencia</button>
+        <div id="corresCalculado" class="validez-resultado" style="display:none;">
+          <div class="etiqueta">Corresponde</div>
+          <div class="fila"><span class="texto-normativa" id="corresCalculadoTexto"></span></div>
+        </div>
+        <div id="corresCalculadoError" class="validez-error" style="display:none;"></div>
+      </div>
+
       <label>Destino</label>
       <select id="selCicloCorres"><option value="20">1° Año (20 materias)</option><option value="42">1° y 2° Año (42 materias)</option></select>
       <label>Ciclo lectivo</label><select id="selAnioCorres"></select>

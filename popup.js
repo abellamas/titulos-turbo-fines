@@ -1,5 +1,16 @@
 const diccAnios = { "2026": "1740", "2025": "1646", "2024": "1609", "2023": "1532", "2022": "1452", "2021": "1396", "2020": "1374" };
 const diccMeses = { "DIC": "119", "ENERO": "358", "FEB": "359", "MAR": "360", "ABR": "361", "MAYO": "362", "JUN": "363", "JUL": "364", "AGOS": "365", "SEPT": "366", "OCT": "367", "NOV": "368" };
+// Value del <select> de mes del sitio, indexado por número de mes calendario (1-12).
+const mesNumeroAValue = { 1: "358", 2: "359", 3: "360", 4: "361", 5: "362", 6: "363", 7: "364", 8: "365", 9: "366", 10: "367", 11: "368", 12: "119" };
+const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+// Correspondencia siempre cae en marzo o agosto (inicio de semestre), contando
+// hacia atrás desde la primera materia real aprobada.
+function calcularFechaCorrespondencia(anio, mes) {
+    if (mes >= 3 && mes <= 7) return { anio, mes: 3 };
+    if (mes >= 8 && mes <= 12) return { anio, mes: 8 };
+    return null; // enero/febrero: caso raro, no se asume nada
+}
 
 function showSection(id) {
     document.getElementById('main-menu').style.display = 'none';
@@ -18,6 +29,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('selAnioSolo').innerHTML = anioHtml;
     document.getElementById('selMesCorres').innerHTML = Object.keys(diccMeses).map(m => `<option value="${diccMeses[m]}">${m}</option>`).join('');
 
+    // "Primera materia aprobada": años/meses calendario reales (no values del sitio),
+    // porque son un input para el cálculo, no un campo que se aplique directo.
+    document.getElementById('selAnioPrimera').innerHTML = Object.keys(diccAnios).map(a => `<option value="${a}">${a}</option>`).join('');
+    document.getElementById('selMesPrimera').innerHTML = nombresMeses.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+
     document.getElementById('go-corres').addEventListener('click', () => showSection('sec-corres'));
     document.getElementById('go-anio').addEventListener('click', () => showSection('sec-anio'));
     document.getElementById('go-estab').addEventListener('click', () => showSection('sec-estab'));
@@ -32,6 +48,42 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     document.getElementById('btnCorres').onclick = (e) => { stamp(e.currentTarget); chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "CORRESPONDENCIA", limite: document.getElementById('selCicloCorres').value, anio: document.getElementById('selAnioCorres').value, mes: document.getElementById('selMesCorres').value }}); };
+
+    document.getElementById('btnDetectarPrimera').onclick = (e) => {
+        chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "DETECTAR_PRIMERA_MATERIA" } }, (respuesta) => {
+            if (!respuesta) return;
+            if (respuesta.ok) {
+                document.getElementById('selAnioPrimera').value = String(respuesta.year);
+                document.getElementById('selMesPrimera').value = String(respuesta.month);
+            } else {
+                const errorBox = document.getElementById('corresCalculadoError');
+                document.getElementById('corresCalculado').style.display = 'none';
+                errorBox.textContent = respuesta.motivo;
+                errorBox.style.display = 'block';
+            }
+        });
+    };
+
+    document.getElementById('btnCalcularCorres').onclick = () => {
+        const resultBox = document.getElementById('corresCalculado');
+        const errorBox = document.getElementById('corresCalculadoError');
+        resultBox.style.display = 'none';
+        errorBox.style.display = 'none';
+
+        const anio = Number(document.getElementById('selAnioPrimera').value);
+        const mes = Number(document.getElementById('selMesPrimera').value);
+        const corres = calcularFechaCorrespondencia(anio, mes);
+        if (!corres) {
+            errorBox.textContent = 'Enero y febrero no caen en ningún semestre (marzo-julio / agosto-diciembre) — completá el mes de correspondencia a mano.';
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        document.getElementById('selAnioCorres').value = diccAnios[String(corres.anio)];
+        document.getElementById('selMesCorres').value = mesNumeroAValue[corres.mes];
+        document.getElementById('corresCalculadoTexto').textContent = `${nombresMeses[corres.mes - 1]} ${corres.anio}`;
+        resultBox.style.display = 'block';
+    };
     document.getElementById('btnSoloAnio').onclick = (e) => { stamp(e.currentTarget); chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "SOLO_ANIO", clase: document.getElementById('selCicloAnio').value, anio: document.getElementById('selAnioSolo').value }}); };
     document.getElementById('btnEstab').onclick = (e) => { stamp(e.currentTarget); chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "SOLO_ESTAB", clase: document.getElementById('selCicloEstab').value, tipo: document.getElementById('selTipoEstab').value }}); };
     document.getElementById('btnDuplicar').onclick = (e) => { stamp(e.currentTarget); chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "DUPLICAR", clase: document.getElementById('selCicloDuplicar').value }}); };
