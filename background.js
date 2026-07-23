@@ -1,16 +1,37 @@
+// Abre el panel lateral (queda fijo al costado, no se cierra al clickear afuera)
+// en vez del popup chico al hacer clic en el ícono de la extensión.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
+
 chrome.commands.onCommand.addListener((command) => {
   if (command === "reload-extension") chrome.runtime.reload();
 });
 
-chrome.runtime.onMessage.addListener((request) => {
-  if (request.accion === "GATILLAR") {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data] });
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.accion !== "GATILLAR") return;
+
+  // VALIDEZ_NACIONAL necesita devolver un resultado al panel (recomendación +
+  // botón copiar), así que usa su propio camino async con sendResponse. El
+  // resto de los modos son fire-and-forget, igual que siempre — no los toca.
+  if (request.data.modo === "VALIDEZ_NACIONAL") {
+    Promise.all([
+      fetch(chrome.runtime.getURL('validez_nacional.json')).then(r => r.json()),
+      chrome.tabs.query({ active: true, currentWindow: true })
+    ]).then(([validezNacionalDict, tabs]) =>
+      chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, validezNacionalDict] })
+    ).then((injectionResults) => {
+      sendResponse(injectionResults[0]?.result ?? null);
+    }).catch((err) => {
+      sendResponse({ ok: false, motivo: 'Error interno: ' + err.message });
     });
+    return true; // mantiene el canal abierto para la respuesta async
   }
+
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: 'MAIN', func: motorTurbo, args: [request.data, null] });
+  });
 });
 
-function motorTurbo(config) {
+function motorTurbo(config, validezNacionalDict) {
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const fastFill = (idEl, val) => {
         const el = document.getElementById(idEl);
@@ -168,6 +189,86 @@ function motorTurbo(config) {
             if (window.guardarNotas) window.guardarNotas();
             alert("Materias Duplicadas.");
         })();
+    }
+
+    if (config.modo === "VALIDEZ_NACIONAL") {
+        // Año calendario real detrás del value numérico de cada <select> de Año.
+        const valueToYear = { "1740": 2026, "1646": 2025, "1609": 2024, "1532": 2023, "1452": 2022, "1396": 2021, "1374": 2020 };
+        // Mes calendario real (1-12) detrás del value numérico de cada <select> de Mes.
+        const valueToMonth = { "119": 12, "358": 1, "359": 2, "360": 3, "361": 4, "362": 5, "363": 6, "364": 7, "365": 8, "366": 9, "367": 10, "368": 11 };
+        // validezNacionalDict llega como parámetro, leído por el service worker
+        // desde validez_nacional.json (ver chrome.runtime.onMessage más arriba).
+
+        function analizarGrupo(clase) {
+            const materias = [...document.querySelectorAll(`tr.${clase}`)].map(tr => {
+                const id = tr.querySelector('input[id^="checkTextual"]')?.id.replace('checkTextual', '');
+                if (!id) return null;
+                const cond = document.getElementById('inputCondicion' + id)?.value;
+                const anioVal = document.getElementById('inputAno' + id)?.value;
+                const mesVal = document.getElementById('inputMes' + id)?.value;
+                const dec = document.getElementById('nuevoDecimal' + id)?.value.trim();
+                const txt = document.getElementById('nuevoTextual' + id)?.value.trim();
+                return { cond, anioVal, mesVal, aprobada: !!(dec || txt) };
+            }).filter(Boolean);
+
+            const aprobadas = materias.filter(m => m.aprobada);
+            // Correspondencia es siempre de todo el año, nunca de una materia aislada.
+            const esCorrespondencia = aprobadas.length > 0 && aprobadas.every(m => m.cond === "1603");
+
+            const conteoAnios = {};
+            aprobadas.forEach(m => { conteoAnios[m.anioVal] = (conteoAnios[m.anioVal] || 0) + 1; });
+            const anioModaVal = Object.keys(conteoAnios).sort((a, b) => conteoAnios[b] - conteoAnios[a])[0];
+            const anioCursado = valueToYear[anioModaVal];
+
+            const fechas = aprobadas
+                .map(m => ({ year: valueToYear[m.anioVal], month: valueToMonth[m.mesVal] }))
+                .filter(f => f.year && f.month)
+                .sort((a, b) => (a.year * 100 + a.month) - (b.year * 100 + b.month));
+
+            return {
+                esCorrespondencia,
+                anioCursado,
+                primerAnio: fechas[0]?.year,
+                ultimoAnio: fechas[fechas.length - 1]?.year
+            };
+        }
+
+        const g1 = analizarGrupo('group-item-1-año-primero-1-ciclo-unico');
+        const g2 = analizarGrupo('group-item-2-año-segundo-2-ciclo-unico');
+        const g3 = analizarGrupo('group-item-3-año-tercero-3-ciclo-unico');
+
+        const corr = [g1, g2, g3].map((g, i) => g.esCorrespondencia ? i + 1 : null).filter(Boolean);
+        const corrKey = corr.join(',');
+
+        if (!(corrKey === '' || corrKey === '1' || corrKey === '1,2')) {
+            return { ok: false, motivo: `Se detectó correspondencia en un patrón no soportado (año/s ${corrKey || 'ninguno'}). La correspondencia solo puede aplicarse a todo 1° año, o a todo 1° y 2° año.` };
+        }
+
+        let validezYear;
+        if (corr.length === 0) {
+            if (!g1.anioCursado) return { ok: false, motivo: '1° año no tiene materias aprobadas cargadas.' };
+            validezYear = g1.anioCursado;
+        } else if (corr.length === 2) {
+            if (!g3.ultimoAnio) return { ok: false, motivo: '3° año no tiene materias aprobadas cargadas.' };
+            validezYear = g3.ultimoAnio - 2;
+        } else {
+            if (!g2.anioCursado || !g3.anioCursado) return { ok: false, motivo: '2° y/o 3° año no tienen materias aprobadas cargadas.' };
+            const consecutivo = (g3.anioCursado - g2.anioCursado) === 1;
+            if (consecutivo) {
+                if (!g3.ultimoAnio) return { ok: false, motivo: '3° año no tiene materias aprobadas cargadas.' };
+                validezYear = g3.ultimoAnio - 2;
+            } else {
+                if (!g2.primerAnio) return { ok: false, motivo: '2° año no tiene materias aprobadas cargadas.' };
+                validezYear = g2.primerAnio - 1;
+            }
+        }
+
+        const texto = validezNacionalDict[validezYear];
+        if (!texto) {
+            return { ok: false, motivo: `El año calculado (${validezYear}) está fuera del rango documentado (2010-2026).` };
+        }
+
+        return { ok: true, validezYear, texto };
     }
 
     if (config.modo === "SOLO_ESTAB") {

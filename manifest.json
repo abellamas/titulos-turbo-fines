@@ -1,18 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "Turbo CENS Ultra Pro",
-  "version": "6.0",
-  "permissions": ["scripting", "activeTab"],
+  "name": "Titulos Turbo Fines",
+  "version": "3.1",
+  "permissions": ["scripting", "activeTab", "sidePanel"],
+  "host_permissions": ["https://misaplicaciones5.abc.gob.ar/*"],
+  "icons": { "128": "icon.png" },
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_popup": "popup.html"
+    "default_icon": "icon.png"
+  },
+  "side_panel": {
+    "default_path": "popup.html"
   },
   "commands": {
     "reload-extension": {
       "suggested_key": { "default": "Ctrl+Shift+U" },
-      "description": "Recargar Turbo CENS Ultra Pro"
+      "description": "Recargar Titulos Turbo Fines"
     }
   }
 }
