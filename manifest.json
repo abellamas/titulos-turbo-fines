@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Titulos Turbo Fines",
-  "version": "3.2",
+  "version": "3.3",
   "permissions": ["scripting", "activeTab", "sidePanel"],
   "host_permissions": ["https://misaplicaciones5.abc.gob.ar/*"],
   "icons": { "128": "icon.png" },

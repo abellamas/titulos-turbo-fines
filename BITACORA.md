@@ -14,6 +14,19 @@ El historial de charlas y la "memoria" de Claude Code viven localmente en cada P
 
 ## Log
 
+### 2026-07-23
+- Sesión larga con Claude in Chrome (browser automation en vivo contra `misaplicaciones5.abc.gob.ar`, título de prueba DNI 123456789 "pirulo juan"). Pasó de v2.0 a **v3.2**. Resumen de lo agregado/cambiado:
+  - **Modo `DUPLICAR`** (materias): copia checkbox/nota/condición/mes/año/nota-textual/establecimiento de la 1ª mitad de un año a la 2ª (verificado que el corte por posición `total/2` es correcto sin matchear nombres — ver `docs/duplicado_materias.md`).
+  - **Comando `/reload-extension`**: recarga la extensión vía atajo de teclado (`Ctrl+Shift+U` → `chrome.commands` → `chrome.runtime.reload()`), porque las tools de browser no pueden tocar `chrome://extensions`.
+  - **Rediseño completo del panel** (v3.0): pasó de popup a **side panel** fijo (`chrome.sidePanel`), paleta celeste/Sol de Mayo, tipografía Special Elite + IBM Plex, animación de "sello" al aplicar, ícono real del mate (el `icon.png` original resultó ser un JPEG mal etiquetado — se convirtió a PNG real y se le sacó el fondo blanco).
+  - **Modo `VALIDEZ_NACIONAL`**: analiza cursada vs. correspondencia en los 3 años y sugiere (no escribe directo) la normativa de validez nacional correspondiente, con botón de copiar y tabla completa navegable. Reglas de negocio confirmadas con el usuario: la correspondencia solo puede darse en 1° solo o en 1°+2°.
+  - **Modo `DETECTAR_PRIMERA_MATERIA` + cálculo de correspondencia**: detecta (o permite ingresar a mano) la primera materia real aprobada, calcula si corresponde marzo o agosto de qué año, y usa la normativa correcta de la época (antes se usaba siempre el texto de 2022+ sin importar el año).
+  - **Modo `VACIAR_ANIO`**: borra la nota (numérica y textual) de todas las materias de un año elegido, con confirmación previa (irreversible).
+  - Tablas de normativa (`validez_nacional.md`/`correspondencia.md`) migradas de Markdown a JSON (`validez_nacional.json`, `correspondencia.json`) como única fuente de verdad — los `.md` se borraron para evitar duplicación/drift.
+  - **Bugs de fondo encontrados y corregidos** (documentados en detalle en `CLAUDE.md` → "Gotchas del sitio objetivo"): la nota numérica no se guarda con `.value` + `dispatchEvent`, requiere `window.validateInput(el)`; el checkbox "Textual" nunca se persiste clickeándolo solo; `activeTab` se vencía al navegar una vez que el panel quedó fijo abierto (se pasó a `host_permissions` persistente + validación de URL antes de inyectar).
+  - `CLAUDE.md` reescrito de punta a punta para reflejar toda esta arquitectura nueva.
+- Pendiente: falta relevar la orientación **Economía y Gestión** (por ahora solo se validó todo contra Ciencias Sociales) — el usuario dijo que lo retoma cuando tenga un título de esa orientación a mano.
+
 ### 2026-07-22 (2)
 - **Contexto de negocio clave, no obvio desde el código**: en Plan FINES una materia se cursa unificada (ej. "Matemática 1"), pero el sistema de títulos exige formato CENS, donde esa materia se parte en dos periodos. A veces es solo numeración (Matemática 1 → Matemática 1 + Matemática 2), pero a veces el nombre cambia directamente entre periodos (ej. FINES "Biología Ambiente y Salud" → CENS "Biología y Ambiente" + "Biología y Salud"). En ambos casos, nota y fecha deben ser idénticas en las dos mitades. **No existe todavía una tabla completa de estas equivalencias materia por materia** — pendiente armarla (a mano, según lo que sepa el usuario) antes de pensar en automatizar esta parte.
 - Se evaluó y descartó usar MCPs de scraping externo (Firecrawl, Browserbase) para interactuar con la página de títulos: es un sistema autenticado de un organismo de gobierno, y mandarle credenciales/sesión a un servicio de terceros no es aceptable. Además la extensión ya resuelve la automatización de forma local y segura (inyecta JS directo en el Chrome del usuario, sin intermediarios).

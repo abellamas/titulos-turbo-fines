@@ -339,6 +339,26 @@ function motorTurbo(config, dict) {
         return { ok: true, year: fechas[0].year, month: fechas[0].month };
     }
 
+    if (config.modo === "VACIAR_ANIO") {
+        (async () => {
+            const filas = [...document.querySelectorAll(`tr.${config.clase}`)];
+            for (const tr of filas) {
+                const id = tr.querySelector('input[id^="checkTextual"]')?.id.replace('checkTextual', '');
+                if (!id) continue;
+                // fillNotaDecimal pisa el modelo interno de nota (armarJsonNotas) sea
+                // cual sea su origen (numérica o textual vía correspondencia) — pero el
+                // campo visual de nota textual no se limpia solo, hay que hacerlo aparte
+                // para que no quede mostrando el valor viejo hasta el próximo reload.
+                fillNotaDecimal('nuevoDecimal' + id, "");
+                const cTextual = document.getElementById('nuevoTextual' + id);
+                if (cTextual) cTextual.value = "";
+                await wait(100);
+            }
+            if (window.guardarNotas) window.guardarNotas();
+            alert("Año Vaciado.");
+        })();
+    }
+
     if (config.modo === "SOLO_ESTAB") {
         (async () => {
             const filas = (config.clase === "all") ? document.querySelectorAll('tr') : document.querySelectorAll(`tr.${config.clase}`);

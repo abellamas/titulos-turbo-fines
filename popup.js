@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('go-estab').addEventListener('click', () => showSection('sec-estab'));
     document.getElementById('go-duplicar').addEventListener('click', () => showSection('sec-duplicar'));
     document.getElementById('go-validez').addEventListener('click', () => showSection('sec-validez'));
+    document.getElementById('go-vaciar').addEventListener('click', () => showSection('sec-vaciar'));
     document.querySelectorAll('.back-to-main').forEach(b => b.addEventListener('click', showMain));
 
     const stamp = (btn) => {
@@ -115,6 +116,13 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.add('copiado');
             setTimeout(() => { btn.textContent = original; btn.classList.remove('copiado'); }, 1500);
         });
+    };
+
+    document.getElementById('btnVaciar').onclick = (e) => {
+        const cicloTexto = document.getElementById('selCicloVaciar').selectedOptions[0].textContent;
+        if (!confirm(`¿Vaciar todas las materias de ${cicloTexto}? No se puede deshacer.`)) return;
+        stamp(e.currentTarget);
+        chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo: "VACIAR_ANIO", clase: document.getElementById('selCicloVaciar').value }});
     };
 
     document.getElementById('btnVerListaValidez').onclick = async (e) => {
