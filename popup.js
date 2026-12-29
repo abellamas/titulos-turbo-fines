@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('selAnioPrimera').innerHTML = Object.keys(diccAnios).map(a => `<option value="${a}">${a}</option>`).join('');
     document.getElementById('selMesPrimera').innerHTML = nombresMeses.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
 
+    document.getElementById('go-cens').addEventListener('click', () => showSection('sec-cens'));
     document.getElementById('go-corres').addEventListener('click', () => showSection('sec-corres'));
     document.getElementById('go-anio').addEventListener('click', () => showSection('sec-anio'));
     document.getElementById('go-estab').addEventListener('click', () => showSection('sec-estab'));
@@ -117,6 +118,40 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => { btn.textContent = original; btn.classList.remove('copiado'); }, 1500);
         });
     };
+
+    // Cargar desde CENS 454: se pega el JSON que copia la app y se muestra de quién es antes de cargar.
+    const leerCens = () => {
+        const alumno = document.getElementById('censAlumno'), error = document.getElementById('censErrorBox');
+        alumno.style.display = error.style.display = document.getElementById('censOkBox').style.display = 'none';
+        document.getElementById('censForzarWrap').style.display = 'none';
+        document.getElementById('censForzar').checked = false;
+        const txt = document.getElementById('txtCens').value.trim(); if (!txt) return null;
+        try {
+            const d = JSON.parse(txt);
+            if (!d.dni || !Array.isArray(d.materias)) throw new Error();
+            alumno.textContent = `${d.nombre} (DNI ${d.dni}) · ${d.materias.length} materias`;
+            alumno.style.display = 'block';
+            return d;
+        } catch (err) {
+            error.textContent = 'Eso no es lo que copia la app. Volvé a tocar "Copiar para Sistema de Títulos" y pegá de nuevo.';
+            error.style.display = 'block';
+            return null;
+        }
+    };
+    document.getElementById('txtCens').addEventListener('input', leerCens);
+    const enviarCens = (modo, btn) => {
+        const forzar = document.getElementById('censForzar').checked, d = leerCens(); if (!d) return;
+        stamp(btn);
+        chrome.runtime.sendMessage({ accion: "GATILLAR", data: { modo, datos: d, forzar } }, (r) => {
+            if (!r) return;
+            const caja = document.getElementById(r.ok ? 'censOkBox' : 'censErrorBox');
+            if (r.ok && !r.mensaje) return;
+            caja.textContent = r.ok ? r.mensaje : r.motivo; caja.style.display = 'block';
+            if (r.dni) document.getElementById('censForzarWrap').style.display = 'block';
+        });
+    };
+    document.getElementById('btnCens').onclick = (e) => enviarCens("CARGAR_CENS", e.currentTarget);
+    document.getElementById('btnCensTitulo').onclick = (e) => enviarCens("CARGAR_CENS_TITULO", e.currentTarget);
 
     document.getElementById('btnVaciar').onclick = (e) => {
         const cicloTexto = document.getElementById('selCicloVaciar').selectedOptions[0].textContent;

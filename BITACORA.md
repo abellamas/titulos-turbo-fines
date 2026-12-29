@@ -14,6 +14,16 @@ El historial de charlas y la "memoria" de Claude Code viven localmente en cada P
 
 ## Log
 
+### 2026-12-17
+- Nueva sección "Cargar desde CENS 454" (modos `CARGAR_CENS` y `CARGAR_CENS_TITULO`): se pega lo que copia el botón "Copiar para Sistema de Títulos" de la app del CENS 454 y carga las notas y los datos de la solapa Título. **El usuario la probó con un título real y funciona.** Código en esta PC, todavía sin commit ni push.
+- Pendientes (pedidos por el usuario, no empezados):
+  - [ ] **Nombre:** cambiar "Cargar desde CENS 454" por "Varita mágica" o algo así.
+  - [ ] **Confirmación de identidad:** hoy busca el DNI en el texto de la página, pero la página de notas no lo muestra en ninguna parte, así que siempre hay que tildar "Es el título correcto, cargar igual". Encontrar una forma segura de confirmar que el título abierto es del alumno copiado, para no cargar los datos de uno en el título de otro.
+  - [ ] **Crear el título:** se hace en otra pestaña del sistema. Completar los datos personales (fecha y lugar de nacimiento, género, etc.) desde la app. Falta relevar los campos de esa pantalla y sumar esos datos a lo que copia la app.
+  - [ ] Comprobar Economía y Gestión y la resolución vieja (6321/95) con un título abierto.
+  - [ ] El botón "Validez nacional" de la extensión sigue con la regla vieja; la corregida está en la app (egreso menos 3 años cuando hay correspondencia).
+  - [ ] Commit y push de estos cambios.
+
 ### 2026-07-23
 - Sesión larga con Claude in Chrome (browser automation en vivo contra `misaplicaciones5.abc.gob.ar`, título de prueba DNI 123456789 "pirulo juan"). Pasó de v2.0 a **v3.2**. Resumen de lo agregado/cambiado:
   - **Modo `DUPLICAR`** (materias): copia checkbox/nota/condición/mes/año/nota-textual/establecimiento de la 1ª mitad de un año a la 2ª (verificado que el corte por posición `total/2` es correcto sin matchear nombres — ver `docs/duplicado_materias.md`).

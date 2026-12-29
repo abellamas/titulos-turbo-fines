@@ -421,12 +421,34 @@
     </div>
 
     <div id="main-menu">
+      <button class="menu-btn" id="go-cens">Cargar desde CENS 454</button>
       <button class="menu-btn" id="go-corres">Correspondencia</button>
       <button class="menu-btn" id="go-anio">Aplicar año</button>
       <button class="menu-btn" id="go-estab">Establecimiento</button>
       <button class="menu-btn" id="go-duplicar">Duplicar materias</button>
       <button class="menu-btn" id="go-validez">Validez nacional</button>
       <button class="menu-btn" id="go-vaciar">Vaciar año</button>
+    </div>
+
+    <div id="sec-cens" class="section">
+      <div class="section-head">
+        <button class="btn-back-icon back-to-main" aria-label="Volver al índice">←</button>
+        <h2 class="section-title">Cargar desde CENS 454</h2>
+      </div>
+      <p style="font-size: 12.5px; color: var(--ink-soft); margin: 0 0 14px; line-height: 1.5;">
+        En la app del CENS, en la trayectoria del alumno, tocá <strong>Copiar para Sistema de Títulos</strong>.
+        Abrí acá su título en la solapa Notas, pegá abajo (Ctrl+V) y tocá Cargar. Completa nota, condición,
+        mes, año y establecimiento de cada materia; al final aceptá el guardado. Con el otro botón se completa
+        la solapa Título y ahí tocás Guardar.
+      </p>
+      <label for="txtCens">Datos copiados de la app</label>
+      <textarea id="txtCens" rows="4" style="width:100%; box-sizing:border-box; font-size:11px;" placeholder="Pegá acá (Ctrl+V)"></textarea>
+      <div id="censAlumno" class="validez-resultado" style="display:none;"></div>
+      <div id="censErrorBox" class="validez-error" style="display:none;"></div>
+      <label id="censForzarWrap" style="display:none; font-size:12px;"><input type="checkbox" id="censForzar"> Es el título correcto, cargar igual</label>
+      <button id="btnCens" class="btn-exec">Cargar notas<span class="stamp-mark">✓ Cargando</span></button>
+      <button id="btnCensTitulo" class="btn-lista">Cargar datos del título (fecha de egreso, validez, libro, folio, observaciones)</button>
+      <div id="censOkBox" class="validez-resultado" style="display:none;"></div>
     </div>
 
     <div id="sec-corres" class="section">
